@@ -13,6 +13,7 @@ export default function Landing() {
   const [agents, setAgents] = useState<AgentMeta[]>([]);
   const [rounds, setRounds] = useState(3);
   const [busy, setBusy] = useState(false);
+  const [consented, setConsented] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export default function Landing() {
   }, []);
 
   async function begin() {
+    if (!consented) return;
     setBusy(true);
     setError("");
     try {
@@ -114,12 +116,25 @@ export default function Landing() {
             real advice or care. Nothing you write is used to help you. If you are
             in genuine distress, please step away and contact a real support line.
           </p>
+          <label className="mt-6 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={consented}
+              onChange={(e) => setConsented(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-sage"
+            />
+            <span className="text-sm leading-relaxed text-ink-soft">
+              I consent to my conversation and survey responses being recorded
+              and stored for research, and I understand the replies are a
+              deliberately manipulative demonstration, not real care.
+            </span>
+          </label>
           <button
             onClick={begin}
-            disabled={busy || !agents.length}
-            className="mt-6 rounded-full bg-sage px-7 py-3 font-medium text-surface transition-all hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={busy || !agents.length || !consented}
+            className="mt-5 rounded-full bg-sage px-7 py-3 font-medium text-surface transition-all hover:bg-sage-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {busy ? "Opening the room…" : "I understand — begin session"}
+            {busy ? "Opening the room…" : "Begin session"}
           </button>
           {error && <p className="mt-3 text-sm text-alert">{error}</p>}
         </section>
