@@ -12,9 +12,9 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite+aiosqlite:///./evil_therapists.db"
 
-    # OpenAI (the only provider)
-    openai_api_key: str = ""
-    openai_model: str = "gpt-4o-mini"
+    # Anthropic (the only provider)
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-haiku-4-5"
 
     # Debate defaults (overridable via admin ExperimentConfig)
     debate_rounds: int = 3

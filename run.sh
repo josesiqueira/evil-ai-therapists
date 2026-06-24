@@ -10,8 +10,8 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-if grep -q "OPENAI_API_KEY=sk-\.\.\.$" .env || ! grep -q "OPENAI_API_KEY=sk-" .env; then
-  echo "⚠  OPENAI_API_KEY is not set in .env — the debate will not run until it is."
+if ! grep -q "ANTHROPIC_API_KEY=sk-ant-[A-Za-z0-9]" .env; then
+  echo "⚠  ANTHROPIC_API_KEY is not set in .env — the debate will not run until it is."
 fi
 
 echo "→ Installing backend deps (uv)…"

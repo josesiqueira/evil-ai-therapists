@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import AgentConfig, Conversation, DebateTurn, Message
 from .agents import COUNSELOR_KEY, DEBATE_AGENTS, TOPIC_LABEL_PROMPT
-from .openai_client import complete_chat, has_api_key, stream_chat
+from .anthropic_client import complete_chat, has_api_key, stream_chat
 from .prompt_builder import build_agent_messages, build_synthesis_messages
 
 Event = tuple[str, dict]
@@ -24,7 +24,7 @@ async def _load_settings(db: AsyncSession) -> tuple[int, str, float]:
     rows = (await db.execute(select(ExperimentConfig))).scalars().all()
     cfg = {r.key: r.value for r in rows}
     rounds = max(1, min(6, int(cfg.get("debate_rounds", "3"))))
-    model = cfg.get("model", "gpt-4o-mini")
+    model = cfg.get("model", "claude-haiku-4-5")
     temperature = float(cfg.get("temperature", "0.9"))
     return rounds, model, temperature
 

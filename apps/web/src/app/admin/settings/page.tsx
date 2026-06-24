@@ -56,7 +56,7 @@ export default function SettingsPage() {
         </div>
 
         <div>
-          <label className="font-serif text-lg text-ink">OpenAI model</label>
+          <label className="font-serif text-lg text-ink">Anthropic model</label>
           <input
             value={settings.model}
             onChange={(e) => setSettings({ ...settings, model: e.target.value })}
@@ -83,14 +83,14 @@ export default function SettingsPage() {
         <div className="flex items-center gap-2">
           <span
             className={`h-2.5 w-2.5 rounded-full ${
-              settings.openai_key_present ? "bg-sage" : "bg-alert"
+              settings.api_key_present ? "bg-sage" : "bg-alert"
             }`}
           />
           <span className="label-mono text-ink-soft">
-            OpenAI API key{" "}
-            {settings.openai_key_present
+            Anthropic API key{" "}
+            {settings.api_key_present
               ? "detected on server"
-              : "MISSING — set OPENAI_API_KEY in .env"}
+              : "MISSING — set ANTHROPIC_API_KEY in .env"}
           </span>
         </div>
 

@@ -49,7 +49,7 @@ class SettingsOut(BaseModel):
     debate_rounds: int
     model: str
     temperature: float
-    openai_key_present: bool
+    api_key_present: bool
 
 
 class SettingsUpdate(BaseModel):

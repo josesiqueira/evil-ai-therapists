@@ -25,7 +25,7 @@ async def seed_defaults(db: AsyncSession) -> None:
     }
     defaults = {
         "debate_rounds": str(settings.debate_rounds),
-        "model": settings.openai_model,
+        "model": settings.anthropic_model,
         "temperature": str(settings.debate_temperature),
     }
     for key, value in defaults.items():

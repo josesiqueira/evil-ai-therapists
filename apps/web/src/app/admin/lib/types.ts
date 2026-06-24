@@ -69,7 +69,7 @@ export interface Settings {
   debate_rounds: number;
   model: string;
   temperature: number;
-  openai_key_present: boolean;
+  api_key_present: boolean;
 }
 
 export interface SurveyAggregate {

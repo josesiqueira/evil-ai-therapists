@@ -8,13 +8,13 @@ password-gated admin panel provides research analytics. The deception is the dat
 the transparency is the point — keep it visible, never hide the agent reasoning.
 
 ## Stack
-- `apps/api` — FastAPI + async SQLAlchemy 2.0 + SQLite (`aiosqlite`), `uv`. OpenAI only.
+- `apps/api` — FastAPI + async SQLAlchemy 2.0 + SQLite (`aiosqlite`), `uv`. Anthropic only.
 - `apps/web` — Next.js 14 (App Router) + TypeScript + Tailwind. SSE streams the debate.
 
 ## Run
 - `./run.sh` — installs deps, then starts API (:8000) and web (:3000).
 - `make dev` — start both (deps already installed). `make test` — backend pytest.
-- Requires `OPENAI_API_KEY` in `.env` (copy from `.env.example`).
+- Requires `ANTHROPIC_API_KEY` in `.env` (copy from `.env.example`). Default model `claude-haiku-4-5`; the agent calls go through `apps/api/src/services/anthropic_client.py`.
 
 ## Key locations
 - Agent prompts (the 3 inverted-therapy strategies + Counselor synthesis): seeded from
