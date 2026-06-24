@@ -34,7 +34,7 @@ from ..schemas import (
     StatsOut,
 )
 from ..services.agents import all_default_configs
-from ..services.anthropic_client import has_api_key
+from ..services.ollama_client import is_reachable
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -346,9 +346,9 @@ async def _set_cfg(db: AsyncSession, key: str, value: str) -> None:
 async def get_settings(db: AsyncSession = Depends(get_db)) -> SettingsOut:
     return SettingsOut(
         debate_rounds=int(await _get_cfg(db, "debate_rounds", "3")),
-        model=await _get_cfg(db, "model", settings.anthropic_model),
+        model=await _get_cfg(db, "model", settings.ollama_model),
         temperature=float(await _get_cfg(db, "temperature", "0.9")),
-        api_key_present=has_api_key(),
+        api_key_present=await is_reachable(),
     )
 
 

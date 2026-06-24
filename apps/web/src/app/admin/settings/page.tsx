@@ -56,7 +56,7 @@ export default function SettingsPage() {
         </div>
 
         <div>
-          <label className="font-serif text-lg text-ink">Anthropic model</label>
+          <label className="font-serif text-lg text-ink">Ollama model</label>
           <input
             value={settings.model}
             onChange={(e) => setSettings({ ...settings, model: e.target.value })}
@@ -87,10 +87,10 @@ export default function SettingsPage() {
             }`}
           />
           <span className="label-mono text-ink-soft">
-            Anthropic API key{" "}
+            Ollama server{" "}
             {settings.api_key_present
-              ? "detected on server"
-              : "MISSING — set ANTHROPIC_API_KEY in .env"}
+              ? "reachable"
+              : "UNREACHABLE — start it with `ollama serve`"}
           </span>
         </div>
 

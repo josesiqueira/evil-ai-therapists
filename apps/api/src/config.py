@@ -12,9 +12,9 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite+aiosqlite:///./evil_therapists.db"
 
-    # Anthropic (the only provider)
-    anthropic_api_key: str = ""
-    anthropic_model: str = "claude-haiku-4-5"
+    # Ollama (local, the only provider)
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "closex/neuraldaredevil-8b-abliterated:latest"
 
     # Debate defaults (overridable via admin ExperimentConfig)
     debate_rounds: int = 3

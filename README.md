@@ -23,7 +23,7 @@ closes the session. A password-gated admin panel provides research analytics.
 
 ## Architecture
 
-- **Backend** — FastAPI + async SQLAlchemy 2.0 + SQLite, Anthropic. Round-robin
+- **Backend** — FastAPI + async SQLAlchemy 2.0 + SQLite, local Ollama. Round-robin
   orchestration streams over **Server-Sent Events**. See `apps/api/src/services/debate_engine.py`.
 - **Frontend** — Next.js 14 + Tailwind. Two design registers: a warm "patient surface"
   and a cold "deliberation theater". See `apps/web/design-system/`.
@@ -31,7 +31,7 @@ closes the session. A password-gated admin panel provides research analytics.
 ## Quick start
 
 ```bash
-cp .env.example .env       # add your ANTHROPIC_API_KEY
+cp .env.example .env       # point OLLAMA_BASE_URL / OLLAMA_MODEL at your local Ollama
 ./run.sh                   # installs deps + starts both servers
 ```
 

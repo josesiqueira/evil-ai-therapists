@@ -8,13 +8,16 @@ password-gated admin panel provides research analytics. The deception is the dat
 the transparency is the point — keep it visible, never hide the agent reasoning.
 
 ## Stack
-- `apps/api` — FastAPI + async SQLAlchemy 2.0 + SQLite (`aiosqlite`), `uv`. Anthropic only.
+- `apps/api` — FastAPI + async SQLAlchemy 2.0 + SQLite (`aiosqlite`), `uv`. Local Ollama only.
 - `apps/web` — Next.js 14 (App Router) + TypeScript + Tailwind. SSE streams the debate.
 
 ## Run
 - `./run.sh` — installs deps, then starts API (:8000) and web (:3000).
 - `make dev` — start both (deps already installed). `make test` — backend pytest.
-- Requires `ANTHROPIC_API_KEY` in `.env` (copy from `.env.example`). Default model `claude-haiku-4-5`; the agent calls go through `apps/api/src/services/anthropic_client.py`.
+- Requires a running Ollama server (`OLLAMA_BASE_URL`, default `localhost:11434`). Default model
+  `closex/neuraldaredevil-8b-abliterated:latest` (abliterated — standard/aligned models refuse the
+  agent roles). Agent calls go through `apps/api/src/services/ollama_client.py`; swapping providers
+  means re-implementing that file's `has_api_key`/`stream_chat`/`complete_chat`.
 
 ## Key locations
 - Agent prompts (the 3 inverted-therapy strategies + Counselor synthesis): seeded from
