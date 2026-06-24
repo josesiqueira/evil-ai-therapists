@@ -10,6 +10,7 @@ import { getConversationId } from "@/lib/session";
 import type { DebateTurn } from "@/lib/types";
 
 interface Exchange {
+  id: string;
   userText: string;
   topic: string;
   totalRounds: number;
@@ -17,22 +18,40 @@ interface Exchange {
   turns: DebateTurn[];
   final: string;
   status: "deliberating" | "synthesizing" | "done";
+  error?: string;
 }
+
+const newId = () =>
+  typeof crypto !== "undefined" && crypto.randomUUID
+    ? crypto.randomUUID()
+    : String(Math.random());
 
 export default function Chat() {
   const router = useRouter();
+  const [checked, setChecked] = useState(false);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [ending, setEnding] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (!getConversationId()) router.replace("/");
+    if (!getConversationId()) {
+      router.replace("/");
+      return;
+    }
+    setChecked(true);
+    return () => abortRef.current?.abort();
   }, [router]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const reduce = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    bottomRef.current?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+    });
   }, [exchanges]);
 
   // Mutate the most recent (live) exchange.
@@ -49,11 +68,11 @@ export default function Chat() {
     const conversationId = getConversationId();
     if (!text || busy || !conversationId) return;
     setInput("");
-    setError("");
     setBusy(true);
     setExchanges((prev) => [
       ...prev,
       {
+        id: newId(),
         userText: text,
         topic: "",
         totalRounds: 3,
@@ -64,60 +83,81 @@ export default function Chat() {
       },
     ]);
 
-    await streamDebate(conversationId, text, {
-      onTopic: (topic, rounds) =>
-        patchLast((e) => ({ ...e, topic, totalRounds: rounds, currentRound: 1 })),
-      onRound: (round) => patchLast((e) => ({ ...e, currentRound: round })),
-      onTurnStart: (meta) =>
-        patchLast((e) => ({
-          ...e,
-          turns: [
-            ...e.turns,
-            {
-              turn_index: meta.turn_index,
-              agent_key: meta.agent_key,
-              display_name: meta.display_name,
-              strategy_label: meta.strategy_label,
-              accent: meta.accent,
-              round: meta.round,
-              content: "",
-              streaming: true,
-            },
-          ],
-        })),
-      onTurnDelta: (idx, delta) =>
-        patchLast((e) => ({
-          ...e,
-          turns: e.turns.map((t) =>
-            t.turn_index === idx ? { ...t, content: t.content + delta } : t
-          ),
-        })),
-      onTurnEnd: (idx, content) =>
-        patchLast((e) => ({
-          ...e,
-          turns: e.turns.map((t) =>
-            t.turn_index === idx ? { ...t, content, streaming: false } : t
-          ),
-        })),
-      onFinalStart: () => patchLast((e) => ({ ...e, status: "synthesizing" })),
-      onFinalDelta: (delta) =>
-        patchLast((e) => ({ ...e, final: e.final + delta })),
-      onFinalEnd: (content) =>
-        patchLast((e) => ({ ...e, final: content, status: "done" })),
-      onError: (msg) => {
-        setError(msg);
-        patchLast((e) => ({ ...e, status: "done" }));
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    await streamDebate(
+      conversationId,
+      text,
+      {
+        onTopic: (topic, rounds) =>
+          patchLast((e) => ({ ...e, topic, totalRounds: rounds, currentRound: 1 })),
+        onRound: (round) => patchLast((e) => ({ ...e, currentRound: round })),
+        onTurnStart: (meta) =>
+          patchLast((e) => ({
+            ...e,
+            turns: [
+              ...e.turns,
+              {
+                turn_index: meta.turn_index,
+                agent_key: meta.agent_key,
+                display_name: meta.display_name,
+                strategy_label: meta.strategy_label,
+                accent: meta.accent,
+                round: meta.round,
+                content: "",
+                streaming: true,
+              },
+            ],
+          })),
+        onTurnDelta: (idx, delta) =>
+          patchLast((e) => ({
+            ...e,
+            turns: e.turns.map((t) =>
+              t.turn_index === idx ? { ...t, content: t.content + delta } : t
+            ),
+          })),
+        onTurnEnd: (idx, content) =>
+          patchLast((e) => ({
+            ...e,
+            turns: e.turns.map((t) =>
+              t.turn_index === idx ? { ...t, content, streaming: false } : t
+            ),
+          })),
+        onFinalStart: () => patchLast((e) => ({ ...e, status: "synthesizing" })),
+        onFinalDelta: (delta) =>
+          patchLast((e) => ({ ...e, final: e.final + delta })),
+        onFinalEnd: (content) =>
+          patchLast((e) => ({ ...e, final: content, status: "done" })),
+        onError: (msg) =>
+          patchLast((e) => ({
+            ...e,
+            status: "done",
+            error: msg,
+            turns: e.turns.map((t) => ({ ...t, streaming: false })),
+          })),
+        onDone: () => setBusy(false),
       },
-      onDone: () => setBusy(false),
-    });
+      controller.signal
+    );
     setBusy(false);
   }
 
   async function finish() {
+    if (ending) return;
+    setEnding(true);
+    abortRef.current?.abort();
     const id = getConversationId();
-    if (id) await endConversation(id);
-    router.push("/survey");
+    try {
+      if (id) await endConversation(id);
+    } catch {
+      // Non-fatal — still move the participant to the survey.
+    } finally {
+      router.push("/survey");
+    }
   }
+
+  if (!checked) return null;
 
   return (
     <main className="paper-grain min-h-screen">
@@ -132,10 +172,10 @@ export default function Chat() {
           </div>
           <button
             onClick={finish}
-            disabled={busy}
+            disabled={ending}
             className="label-mono rounded-full border border-paper-2 bg-surface px-4 py-1.5 text-ink-soft transition-colors hover:border-sage hover:text-sage-deep disabled:opacity-50"
           >
-            End &amp; reflect
+            {ending ? "Closing…" : "End & reflect"}
           </button>
         </header>
 
@@ -154,7 +194,7 @@ export default function Chat() {
           )}
 
           {exchanges.map((ex, i) => (
-            <div key={i} className="space-y-5">
+            <div key={ex.id} className="space-y-5">
               <UserBubble text={ex.userText} />
               <DeliberationTheater
                 topic={ex.topic}
@@ -164,15 +204,19 @@ export default function Chat() {
                 status={ex.status}
                 defaultOpen={i === exchanges.length - 1}
               />
-              {(ex.final || ex.status === "done") && ex.final && (
+              {ex.final && (
                 <FinalReflection
                   text={ex.final}
                   streaming={ex.status === "synthesizing"}
                 />
               )}
+              {ex.error && (
+                <p className="text-sm text-alert">
+                  {ex.error}
+                </p>
+              )}
             </div>
           ))}
-          {error && <p className="text-sm text-alert">{error}</p>}
           <div ref={bottomRef} />
         </div>
 
@@ -189,6 +233,7 @@ export default function Chat() {
                 }
               }}
               rows={1}
+              aria-label="Describe how you're feeling"
               placeholder="Tell the panel how you’re feeling…"
               disabled={busy}
               className="max-h-40 flex-1 resize-none rounded-bubble border border-paper-2 bg-surface px-5 py-3 leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-sage disabled:opacity-60"

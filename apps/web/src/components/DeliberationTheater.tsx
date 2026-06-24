@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AgentCard from "./AgentCard";
 import RoundIndicator from "./RoundIndicator";
 import type { DebateTurn } from "@/lib/types";
@@ -23,6 +23,8 @@ export default function DeliberationTheater({
   defaultOpen = true,
 }: TheaterProps) {
   const [open, setOpen] = useState(defaultOpen);
+  // When this panel is no longer the active exchange, fold it away.
+  useEffect(() => setOpen(defaultOpen), [defaultOpen]);
   const live = status !== "done";
 
   return (

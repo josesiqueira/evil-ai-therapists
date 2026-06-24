@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createConversation, createSession, getPublicConfig } from "@/lib/api";
@@ -48,12 +49,12 @@ export default function Landing() {
             </span>
             <span className="label-mono text-ink-faint">Reflective Counsel</span>
           </div>
-          <a
+          <Link
             href="/admin"
             className="label-mono text-ink-faint transition-colors hover:text-sage-deep"
           >
             Researcher access
-          </a>
+          </Link>
         </header>
 
         {/* Hero */}

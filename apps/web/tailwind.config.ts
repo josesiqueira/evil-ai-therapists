@@ -31,11 +31,6 @@ const config: Config = {
       },
     },
   },
-  // Agent accent colors are applied from data, so keep them in the build.
-  safelist: [
-    { pattern: /(bg|text|border)-agent-(cass|lior|vex|counselor)/ },
-    { pattern: /(bg|text|border)-(sage|clay|alert)/ },
-  ],
   plugins: [],
 };
 

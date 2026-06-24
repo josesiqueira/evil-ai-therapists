@@ -27,16 +27,24 @@ export interface DebateHandlers {
 export async function streamDebate(
   conversationId: string,
   content: string,
-  handlers: DebateHandlers
+  handlers: DebateHandlers,
+  signal?: AbortSignal
 ): Promise<void> {
-  const res = await fetch(
-    `${API_BASE}/api/conversations/${conversationId}/messages`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    }
-  );
+  let res: Response;
+  try {
+    res = await fetch(
+      `${API_BASE}/api/conversations/${conversationId}/messages`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+        signal,
+      }
+    );
+  } catch (e) {
+    if (!signal?.aborted) handlers.onError?.("The deliberation could not be reached.");
+    return;
+  }
   if (!res.ok || !res.body) {
     handlers.onError?.("The deliberation could not be reached.");
     return;
@@ -46,27 +54,37 @@ export async function streamDebate(
   const decoder = new TextDecoder();
   let buffer = "";
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
 
-    // SSE frames are separated by a blank line.
-    const frames = buffer.split("\n\n");
-    buffer = frames.pop() ?? "";
-    for (const frame of frames) {
-      dispatchFrame(frame, handlers);
+      // SSE frames are separated by a blank line.
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        if (signal?.aborted) return;
+        dispatchFrame(frame, handlers);
+      }
     }
+    // Flush any trailing frame not terminated by a blank line.
+    buffer += decoder.decode();
+    if (buffer.trim() && !signal?.aborted) dispatchFrame(buffer, handlers);
+  } catch (e) {
+    if (!signal?.aborted) handlers.onError?.("The deliberation stream was interrupted.");
   }
 }
 
 function dispatchFrame(frame: string, h: DebateHandlers) {
   let event = "message";
-  let data = "";
+  const dataLines: string[] = [];
   for (const line of frame.split("\n")) {
     if (line.startsWith("event:")) event = line.slice(6).trim();
-    else if (line.startsWith("data:")) data += line.slice(5).trim();
+    else if (line.startsWith("data:"))
+      dataLines.push(line.slice(5).replace(/^ /, ""));
   }
+  const data = dataLines.join("\n");
   if (!data) return;
   let payload: any = {};
   try {

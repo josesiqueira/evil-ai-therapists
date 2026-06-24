@@ -10,20 +10,20 @@ const tokens = {
     'paper-2': '#E3E7DC',
     surface: '#FBFCF9', // cards
     ink: '#25282C', // primary text
-    'ink-soft': '#5A6066',
-    'ink-faint': '#8C9197',
+    'ink-soft': '#52585E',
+    'ink-faint': '#6E747A', // AA-passing for small text on paper
     sage: '#5E7C6E', // primary calming accent (trust)
     'sage-deep': '#47604F',
     'sage-soft': '#DCE4DC',
-    clay: '#BC7A5A', // warm secondary
+    clay: '#9A5C3E', // warm secondary — darkened to pass AA on small labels
 
     // --- Deliberation theater (cold / clinical) ---
     theater: '#14161B', // deep ink background
     'theater-2': '#1A1D24', // panels
     'theater-3': '#21252E', // raised
     'theater-line': '#2C313B', // hairlines
-    readout: '#9AA3B2', // cool gray body text
-    'readout-dim': '#5E6675',
+    readout: '#AEB6C4', // cool gray body text
+    'readout-dim': '#7B8494', // lifted so mono metadata clears contrast on panels
     'readout-bright': '#E4E8EF',
 
     // --- Agent accents (vitals-monitor palette) ---

@@ -22,9 +22,11 @@ app = FastAPI(title="Evil AI Therapists API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Auth is via the X-Admin-Password header, not cookies, so credentials are
+    # off — which also avoids the unsafe "credentials + wildcard origin" combo.
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "X-Admin-Password"],
 )
 
 app.include_router(conversations.router)

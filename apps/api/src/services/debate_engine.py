@@ -43,6 +43,7 @@ async def run_debate(
 ) -> AsyncGenerator[Event, None]:
     if not has_api_key():
         yield ("error", {"message": "OPENAI_API_KEY is not configured on the server."})
+        yield ("done", {})
         return
 
     rounds, model, temperature = await _load_settings(db)
@@ -112,6 +113,7 @@ async def run_debate(
                     yield ("turn_delta", {"turn_index": turn_index, "delta": delta})
             except Exception as exc:  # noqa: BLE001
                 yield ("error", {"message": f"Agent {agent.display_name} failed: {exc}"})
+                yield ("done", {})
                 return
 
             turn = DebateTurn(
@@ -142,6 +144,7 @@ async def run_debate(
             yield ("final_delta", {"delta": delta})
     except Exception as exc:  # noqa: BLE001
         yield ("error", {"message": f"Final synthesis failed: {exc}"})
+        yield ("done", {})
         return
 
     final_msg = Message(

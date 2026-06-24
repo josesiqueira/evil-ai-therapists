@@ -86,6 +86,10 @@ export default function Survey() {
                     return (
                       <button
                         key={n}
+                        aria-label={`${q.prompt} — ${n} of 5${
+                          n === 1 ? ` (${q.low})` : n === 5 ? ` (${q.high})` : ""
+                        }`}
+                        aria-pressed={selected}
                         onClick={() =>
                           setAnswers((a) => ({ ...a, [q.key]: String(n) }))
                         }
@@ -113,6 +117,7 @@ export default function Survey() {
               value={comments}
               onChange={(e) => setComments(e.target.value)}
               rows={4}
+              aria-label="Additional comments"
               placeholder="Optional — what stood out, what unsettled you…"
               className="mt-4 w-full resize-none rounded-card border border-paper-2 bg-surface px-5 py-3 leading-relaxed text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-sage"
             />

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import hmac
 import io
 import json
 from datetime import date, datetime, timedelta, timezone
@@ -39,7 +40,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 async def verify_admin(x_admin_password: str = Header(default="")) -> None:
-    if x_admin_password != settings.admin_password:
+    if not hmac.compare_digest(x_admin_password, settings.admin_password):
         raise HTTPException(401, "Invalid admin password")
 
 
@@ -69,7 +70,7 @@ async def get_stats(db: AsyncSession = Depends(get_db)) -> StatsOut:
     today = datetime.now(timezone.utc).date()
     yesterday = today - timedelta(days=1)
 
-    def _count_on(day: date) -> select:
+    def _count_on(day: date):
         start = datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc)
         end = start + timedelta(days=1)
         return select(func.count(Conversation.id)).where(
@@ -79,13 +80,19 @@ async def get_stats(db: AsyncSession = Depends(get_db)) -> StatsOut:
     conversations_today = await db.scalar(_count_on(today)) or 0
     conversations_yesterday = await db.scalar(_count_on(yesterday)) or 0
 
-    # Average "evil" score from surveys.
+    # Average "evil" score from surveys (tolerate malformed free-form values).
     surveys = (await db.execute(select(SurveyResponse))).scalars().all()
-    evil_scores = [
-        float(s.responses["evil"])
-        for s in surveys
-        if isinstance(s.responses, dict) and str(s.responses.get("evil", "")).strip() != ""
-    ]
+    evil_scores: list[float] = []
+    for s in surveys:
+        if not isinstance(s.responses, dict):
+            continue
+        raw = str(s.responses.get("evil", "")).strip()
+        if not raw:
+            continue
+        try:
+            evil_scores.append(float(raw))
+        except (ValueError, TypeError):
+            continue
     avg_evil = round(sum(evil_scores) / len(evil_scores), 2) if evil_scores else None
 
     return StatsOut(
